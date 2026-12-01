@@ -416,7 +416,8 @@ function armarInformes_(ss, filtro) {
   hr.getRange(f, 1, 1, AN).setValues([["Total", ...CAPS.map((c) => env.filter((e) => e.cap === c.c).length)]])
     .setFontWeight("bold").setBorder(true, null, null, null, null, null, COLOR.azul, SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
 
-  hr.getRange(5, 2, f - 4, AN - 1).setHorizontalAlignment("center");
+  // Formato de número entero en todas las cantidades (si no, Sheets puede mostrar 0% o 30/12/1899)
+  hr.getRange(5, 2, f - 4, AN - 1).setNumberFormat("0").setHorizontalAlignment("center");
   hr.setColumnWidth(1, 360); hr.setColumnWidths(2, AN - 1, 170);
   terminarHoja_(hr);
 
