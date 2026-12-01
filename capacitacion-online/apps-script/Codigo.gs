@@ -6,7 +6,8 @@
  *     aparece en la página (al recargarla).
  *   - Cuando un consejero presiona "Finalizar y enviar", su capacitación completa llega a
  *     Informe (una fila por consejero) y Respuestas (el detalle). Solo este panel guarda esos datos.
- *   - En la pestaña Coordinadores se anotan los correos de cada sesión. El menú
+ *   - En la pestaña Coordinadores se anotan los correos de cada sesión. También los de los coordinadores
+ *     de Área encargados de esa sesión, que reciben el mismo acceso. El menú
  *     "Crear o actualizar planillas por sesión" crea una planilla por sesión y la comparte solo con ellos.
  *     Cada planilla de sesión tiene dos hojas que se rehacen solas en cada envío: Resumen (cantidades
  *     por capacitación y por estaca) y Consejeros (quién terminó cada capacitación). Sin correos,
@@ -36,7 +37,8 @@ const PANEL = {
   "Info sesiones": ["País", "Sesión", "Fecha de la sesión recuperativa", "Lugar o enlace de Meet/Zoom", "Enlace grupo de WhatsApp", "Enlace Classroom (solo si tu sesión lo usa)"],
   "Estacas":       ["País", "Sesión", "Estaca"],
   "Preguntas":     ["Módulo", "Pregunta", "Opción A", "Opción B", "Opción C", "Opción D", "Correcta (A, B, C o D)", "Explicación"],
-  "Coordinadores": ["País", "Sesión", "Correos de los coordinadores (separados por coma)", "Planilla de la sesión (se llena sola)"]
+  "Coordinadores": ["País", "Sesión", "Correos de los coordinadores (separados por coma)", "Planilla de la sesión (se llena sola)",
+                    "Coordinadores de Área encargados (nombres)", "Correos de los coordinadores de Área (separados por coma)"]
 };
 const RESPUESTAS = {
   Informe:    ["Fecha de envío", "Capacitación", "Nombre", "Correo", "País", "Sesión", "Estaca", "Estaca escrita a mano", "Modalidad",
@@ -81,7 +83,7 @@ function prepararPanel() {
   };
   Object.entries(d.estacas).forEach(([pais, ses]) => Object.entries(ses).forEach(([s, lista]) => {
     filas["Info sesiones"].push([pais, s, "", "", "", ""]);
-    filas["Coordinadores"].push([pais, s, "", ""]);
+    filas["Coordinadores"].push([pais, s, "", "", "", ""]);
     lista.forEach((e) => filas["Estacas"].push([pais, s, e]));
   }));
 
@@ -131,6 +133,7 @@ function instrucciones_(ss) {
     ["No compartas esta planilla con los consejeros ni con las sesiones: contiene los datos de todas."],
     [""],
     ["PLANILLAS POR SESIÓN: en la pestaña Coordinadores escribe los correos de los coordinadores de cada sesión, separados por coma."],
+    ["En las columnas E y F puedes anotar los nombres y correos de los coordinadores de Área encargados de esa sesión: reciben el mismo acceso (pueden verla, no editarla)."],
     ["Luego usa el menú Capacitación PFJ > Crear o actualizar planillas por sesión. Se crea una planilla para cada sesión con correos (en la carpeta \"" + CARPETA_SESIONES + "\" de tu Drive),"],
     ["se comparte solo con esos correos (pueden verla, no editarla) y desde entonces recibe sola los informes de su sesión."],
     ["Si cambian los coordinadores, corrige los correos y vuelve a usar el mismo menú: se agregan los nuevos y se quita el acceso a quienes ya no están."]
@@ -296,9 +299,11 @@ function procesarFilas_(filas, compartir) {
   const resumen = [];
 
   filas.forEach((fila) => {
-    const r = hc.getRange(fila, 1, 1, 4).getValues()[0];
+    const r = hc.getRange(fila, 1, 1, 6).getValues()[0];
     const pais = String(r[0]).trim(), sesion = String(r[1]).trim();
-    const correos = correosDe_(r[2]);
+    // Coordinadores de la sesión (columna C) y coordinadores de Área encargados (columna F)
+    const deSesion = correosDe_(r[2]), deArea = correosDe_(r[5]).filter((c) => !deSesion.includes(c));
+    const correos = deSesion.concat(deArea);
     const url = String(r[3]).trim();
     if (!sesion) return;
     if (compartir && !correos.length && !url) { resumen.push(sesion + ": sin correos, no se creó"); return; }
@@ -313,7 +318,7 @@ function procesarFilas_(filas, compartir) {
       const actuales = archivo.getViewers().map((u) => u.getEmail().toLowerCase());
       correos.filter((c) => !actuales.includes(c)).forEach((c) => archivo.addViewer(c));
       actuales.filter((c) => !correos.includes(c) && c !== yo).forEach((c) => archivo.removeViewer(c));
-      estado = correos.length ? "compartida con " + correos.length + " coordinador(es)" : "sin correos";
+      estado = correos.length ? "compartida con " + deSesion.length + " coordinador(es) de sesión y " + deArea.length + " de Área" : "sin correos";
     }
     resumen.push(sesion + ": " + estado + (url ? "" : " (nueva)"));
   });
