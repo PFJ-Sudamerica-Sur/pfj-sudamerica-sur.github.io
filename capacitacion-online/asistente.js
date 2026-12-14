@@ -135,8 +135,35 @@
     area.style.height = Math.min(area.scrollHeight, 120) + "px";
   }
 
+  // En el celular, el chat ocupa justo lo que se ve: al abrir el teclado se achica
+  // y no deja ver la página por debajo ni pierde el encabezado.
+  const vista = window.visualViewport;
+  const celular = window.matchMedia("(max-width: 520px)");
+
+  function encajar() {
+    const activo = !panel.hidden && celular.matches;
+    document.documentElement.style.overflow = activo ? "hidden" : "";
+    if (!activo || !vista) {
+      panel.style.top = panel.style.bottom = panel.style.height = "";
+      return;
+    }
+    panel.style.top = vista.offsetTop + "px";
+    panel.style.bottom = "auto";
+    panel.style.height = vista.height + "px";
+  }
+
+  if (vista) {
+    vista.addEventListener("resize", () => {
+      encajar();
+      if (!panel.hidden) lista.scrollTop = lista.scrollHeight;
+    });
+    vista.addEventListener("scroll", encajar);
+  }
+  celular.addEventListener("change", encajar);
+
   function abrir(si) {
     panel.hidden = !si;
+    encajar();
     boton.hidden = si;
     boton.setAttribute("aria-expanded", String(si));
     if (si) { if (!lista.children.length) inicio(); area.focus(); }
